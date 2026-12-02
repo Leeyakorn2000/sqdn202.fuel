@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard สรุปยอดเบิกน้ำมัน - ฝูง.202 บน.2</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .chart-arc {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .chart-arc:hover {
+      opacity: 0.85;
+      transform: scale(1.02);
+      transform-origin: center;
+    }
+
+    /* Print & PDF Styles */
+    @media print {
+      body {
+        background: white !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .shadow-sm, .shadow-md, .shadow-xl {
+        box-shadow: none !important;
+      }
+      header {
+        background: #1e3a8a !important;
+        color: white !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .chart-arc, .bg-emerald-500, .bg-amber-500, .bg-blue-600 {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+        border: 1.5px solid #334155 !important;
+      }
+      th {
+        background-color: #e2e8f0 !important;
+        color: #0f172a !important;
+        border: 1px solid #475569 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      td {
+        border: 1px solid #94a3b8 !important;
+      }
+      tr {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen p-4 md:p-8">
+
+  <!-- Main Container -->
+  <div id="dashboardReport" class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Top Header & Banner -->
+    <header class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-2xl p-6 md:p-8 shadow-xl relative overflow-hidden">
+      <div class="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+      
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold tracking-wide">
+              <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+              กองบิน 2 • ฝูงบิน 202 (SQDN 202)
+            </div>
+            <div id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold tracking-wide">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              ซิงค์ข้อมูลสดอัตโนมัติจาก Google Sheets
+            </div>
+          </div>
+          <h1 class="text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-white flex items-center gap-3">
+            <span>⛽</span> แดชบอร์ดสรุปยอดเบิกจ่ายน้ำมันเชื้อเพลิง
+          </h1>
+          <p class="text-blue-200/80 text-sm md:text-base max-w-2xl">
+            ระบบติดตามและวิเคราะห์การเบิกใช้น้ำมันเชื้อเพลิงยานพาหนะและเครื่องมือประจำ ฝูง.202 บน.2
+          </p>
+        </div>
+
+        <!-- Export & Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5 no-print">
+          
+          <!-- Live Refresh Button -->
+          <button onclick="fetchLiveGoogleSheetData(true)" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs md:text-sm font-semibold transition shadow-md hover:shadow-lg active:scale-95 border border-blue-400/40" title="ดึงข้อมูลล่าสุดจาก Google Sheets ทันที">
+            <svg id="refreshSpinner" class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>รีเฟรชข้อมูลสด</span>
+          </button>
+
+          <!-- Download Excel Button -->
+          <button onclick="exportToExcel()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs md:text-sm font-semibold transition shadow-md hover:shadow-lg active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 14h-3v3h-2v-3H8v-2h3v-3h2v3h3v2zm-3-7V3.5L18.5 9H13z"/>
+            </svg>
+            <span>ดาวน์โหลด Excel (ตารางสมบูรณ์)</span>
+          </button>
+
+          <!-- Download PDF Button -->
+          <button onclick="exportToPDF()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs md:text-sm font-semibold transition shadow-md hover:shadow-lg active:scale-95">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zm4.5 2H15v-3h-1.5v3zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z"/>
+            </svg>
+            <span>ดาวน์โหลด PDF</span>
+          </button>
+
+          <!-- Print Button -->
+          <button onclick="window.print()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs md:text-sm font-medium transition shadow-md hover:shadow-lg active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+            </svg>
+            <span>พิมพ์รายงาน</span>
+          </button>
+
+          <!-- Open Google Sheet Link -->
+          <a href="https://docs.google.com/spreadsheets/d/1uSWLr4r-hYqqdJqqXAqis8rjsL_TqAHmDr7i1hcjDKI/edit?usp=sharing" 
+             target="_blank" 
+             class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs md:text-sm font-medium border border-white/20 backdrop-blur-sm transition">
+            <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H6v-2h6v2zm4-4H6v-2h10v2zm0-4H6V7h10v2z"/>
+            </svg>
+            <span>Google Sheets</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Notification Toast -->
+    <div id="exportToast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-slate-700 text-sm">
+      <span id="toastIcon">💾</span>
+      <span id="toastMsg">กำลังสร้างไฟล์สำหรับดาวน์โหลด...</span>
+    </div>
+
+    <!-- Filter & Control Bar -->
+    <section id="filterSection" class="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-slate-200/80 no-print">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+          </svg>
+          <span class="font-semibold text-slate-700 text-sm md:text-base">ตัวกรองข้อมูล (Filters):</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 flex-1 lg:max-w-4xl">
+          <!-- Month Filter (Populated dynamically by month) -->
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ช่วงเดือน</label>
+            <select id="monthFilter" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs md:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="all">ทุกช่วงเดือน (ทั้งหมด)</option>
+            </select>
+          </div>
+
+          <!-- Fuel Filter -->
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ชนิดน้ำมัน</label>
+            <select id="fuelFilter" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs md:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="all">ทุกชนิดน้ำมัน</option>
+              <option value="ดีเซล">น้ำมันดีเซล (Diesel)</option>
+              <option value="เบนซิน">น้ำมันเบนซิน (Gasoline)</option>
+            </select>
+          </div>
+
+          <!-- Vehicle Filter -->
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ยานพาหนะ / อุปกรณ์</label>
+            <select id="vehicleFilter" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs md:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="all">ทุกรายการ</option>
+              <option value="53260">53260 (D-Max)</option>
+              <option value="55064">55064 (Ranger)</option>
+              <option value="56785">56785 (Follow Me)</option>
+              <option value="ตัดหญ้า">เครื่องตัดหญ้า</option>
+            </select>
+          </div>
+
+          <!-- Search Input -->
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ค้นหาคำสำคัญ</label>
+            <input type="text" id="searchInput" oninput="applyFilters()" placeholder="ค้นหาภารกิจ, ทะเบียน..." class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs md:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <button onclick="resetFilters()" class="text-xs text-blue-600 hover:text-blue-800 font-medium px-2 py-1 self-end lg:self-center">
+          ล้างตัวกรอง
+        </button>
+      </div>
+    </section>
+
+    <!-- Month Quick Selector Tabs (ยอดปัจจุบันในแต่ละเดือน) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs no-print">
+      <div class="flex items-center gap-2 px-1">
+        <span class="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+          <span>📅</span> แสดงยอดประจำเดือน:
+        </span>
+      </div>
+      <div id="monthTabsContainer" class="flex flex-wrap items-center gap-2">
+        <!-- Populated dynamically by rebuildMonthControls() -->
+      </div>
+    </div>
+
+    <!-- KPI Metric Cards Grid -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+      
+      <!-- Card 1: Total Liters -->
+      <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-blue-100 relative overflow-hidden group">
+        <div class="absolute right-3 top-3 w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">
+          🛢️
+        </div>
+        <p id="kpiTotalLabel" class="text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider">ยอดรวมน้ำมัน (พฤศจิกายน 2569)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiTotalLiters" class="text-3xl md:text-4xl font-extrabold text-blue-900">130</span>
+          <span class="text-sm font-medium text-slate-500">ลิตร</span>
+        </div>
+        <div class="mt-3 flex items-center gap-1.5 text-xs text-blue-700 bg-blue-50/80 px-2.5 py-1 rounded-lg w-fit">
+          <span>📊</span>
+          <span id="kpiRecordCount">ประจำเดือนปัจจุบัน • 3 รายการ</span>
+        </div>
+      </div>
+
+      <!-- Card 2: Diesel -->
+      <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-emerald-100 relative overflow-hidden group">
+        <div class="absolute right-3 top-3 w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">
+          🚛
+        </div>
+        <p id="kpiDieselLabel" class="text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider">น้ำมันดีเซล (พฤศจิกายน 2569)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiDieselLiters" class="text-3xl md:text-4xl font-extrabold text-emerald-700">100</span>
+          <span class="text-sm font-medium text-slate-500">ลิตร</span>
+        </div>
+        <div class="mt-3 flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg w-fit">
+          <span id="kpiDieselPercent" class="font-semibold">76.9%</span>
+          <span id="kpiDieselNote">ของยอดเดือนนี้</span>
+        </div>
+      </div>
+
+      <!-- Card 3: Gasoline -->
+      <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-amber-100 relative overflow-hidden group">
+        <div class="absolute right-3 top-3 w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">
+          🌿
+        </div>
+        <p id="kpiGasolineLabel" class="text-xs md:text-sm font-semibold text-slate-500 uppercase tracking-wider">น้ำมันเบนซิน (พฤศจิกายน 2569)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiGasolineLiters" class="text-3xl md:text-4xl font-extrabold text-amber-700">30</span>
+          <span class="text-sm font-medium text-slate-500">ลิตร</span>
+        </div>
+        <div class="mt-3 flex items-center gap-1.5 text-xs text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg w-fit">
+          <span id="kpiGasolinePercent" class="font-semibold">23.1%</span>
+          <span>งานตัดหญ้าและพัฒนา</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Analytics Charts Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Chart 1: Donut Chart Fuel Share -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-slate-800 text-base md:text-lg">สัดส่วนชนิดน้ำมันเชื้อเพลิง</h2>
+            <span class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Fuel Mix</span>
+          </div>
+          
+          <div class="relative flex items-center justify-center my-4">
+            <svg class="w-48 h-48 transform -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="38" fill="transparent" stroke="#f1f5f9" stroke-width="15" />
+              <circle id="donutDiesel" cx="50" cy="50" r="38" fill="transparent" stroke="#10b981" stroke-width="15" 
+                      stroke-dasharray="183.7 238.7" stroke-dashoffset="0" class="chart-arc" />
+              <circle id="donutGasoline" cx="50" cy="50" r="38" fill="transparent" stroke="#f59e0b" stroke-width="15" 
+                      stroke-dasharray="55 238.7" stroke-dashoffset="-183.7" class="chart-arc" />
+            </svg>
+            <div class="absolute text-center">
+              <span id="donutCenterTotal" class="text-2xl font-black text-slate-800 block">320</span>
+              <span class="text-xs text-slate-500">ลิตรทั้งหมด</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100">
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-emerald-50/60 border border-emerald-100">
+            <span class="w-3.5 h-3.5 rounded-md bg-emerald-500 shrink-0"></span>
+            <div>
+              <p class="text-xs text-slate-500">ดีเซล</p>
+              <p id="legendDiesel" class="text-sm font-bold text-emerald-800">260 ลิตร (81.3%)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-amber-50/60 border border-amber-100">
+            <span class="w-3.5 h-3.5 rounded-md bg-amber-500 shrink-0"></span>
+            <div>
+              <p class="text-xs text-slate-500">เบนซิน</p>
+              <p id="legendGasoline" class="text-sm font-bold text-amber-800">60 ลิตร (18.8%)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart 2: Vehicle Consumption Horizontal Bar Chart (Dynamic) -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 lg:col-span-2 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-bold text-slate-800 text-base md:text-lg">ปริมาณการใช้น้ำมันตามยานพาหนะ / อุปกรณ์</h2>
+              <p id="vehicleChartSubtitle" class="text-xs text-slate-500">เปรียบเทียบยอดการเบิกรายคันและเครื่องตัดหญ้า</p>
+            </div>
+            <span class="text-xs text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md font-semibold">หน่วย: ลิตร</span>
+          </div>
+
+          <div class="space-y-4 my-2" id="vehicleBarsContainer">
+            <!-- Populated dynamically by updateVehicleBars() -->
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>* คำนวณจากรายการที่แสดงตามช่วงเดือนที่เลือก</span>
+          <span id="vehicleChartNote">อัปเดตอัตโนมัติตามตัวกรอง</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Monthly Summary & Mission Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      
+      <!-- Monthly Trend (Dynamic) -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-slate-800 text-base md:text-lg flex items-center gap-2">
+            <span>📅</span> สรุปยอดเปรียบเทียบรายเดือน
+          </h2>
+          <span class="text-xs text-slate-400">คลิกเพื่อเลือกดูเดือน</span>
+        </div>
+        <div id="monthlySummaryContainer" class="space-y-4">
+          <!-- Populated dynamically by updateMonthlySummary() -->
+        </div>
+      </div>
+
+      <!-- Mission / Purpose Distribution (Dynamic) -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-slate-800 text-base md:text-lg flex items-center gap-2">
+            <span>🎯</span> สรุปตามภารกิจการใช้งาน
+          </h2>
+          <span id="missionPeriodBadge" class="text-xs text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md font-semibold">เดือนปัจจุบัน</span>
+        </div>
+        <div id="missionSummaryContainer" class="space-y-4">
+          <!-- Populated dynamically by updateMissionSummary() -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Detailed Transaction Table with Clear Grid Borders -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
+      <div class="p-5 md:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-bold text-slate-900 text-base md:text-lg flex items-center gap-2">
+            <span>📋</span> รายละเอียดประวัติการเบิกใช้น้ำมัน (Transaction Records)
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">แสดงข้อมูลจากการตอบแบบฟอร์มในรูปแบบตารางเส้นขอบเต็ม (Full Grid Borders)</p>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-slate-500">
+          <span id="recordCountBadge" class="bg-blue-50 text-blue-800 font-bold px-3 py-1 rounded-full border border-blue-200">
+            แสดง 8 จาก 8 รายการ
+          </span>
+          <button onclick="exportToExcel()" class="no-print inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold transition shadow-xs">
+            <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 14h-3v3h-2v-3H8v-2h3v-3h2v3h3v2zm-3-7V3.5L18.5 9H13z"/>
+            </svg>
+            Export ตารางนี้เป็น Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Formal Table with Clear Grid Lines -->
+      <div class="overflow-x-auto p-3 md:p-5">
+        <table id="mainRecordsTable" class="w-full text-left border-collapse border border-slate-300">
+          <thead>
+            <tr class="bg-slate-800 text-white text-xs font-semibold tracking-wider">
+              <th class="py-3 px-3 text-center border border-slate-600 w-14">ลำดับ</th>
+              <th class="py-3 px-4 text-center border border-slate-600 w-28">วันที่เบิก</th>
+              <th class="py-3 px-4 text-left border border-slate-600">ทะเบียนรถ / อุปกรณ์</th>
+              <th class="py-3 px-3 text-center border border-slate-600 w-28">ชนิดน้ำมัน</th>
+              <th class="py-3 px-4 text-left border border-slate-600">จำนวนที่ระบุ</th>
+              <th class="py-3 px-4 text-left border border-slate-600">ภารกิจที่ใช้</th>
+              <th class="py-3 px-4 text-right border border-slate-600 w-32">ยอดรวม (ลิตร)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="text-xs md:text-sm">
+            <!-- Populated by JavaScript with alternating row colors and full cell borders -->
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-400">
+              <td colspan="6" class="py-3 px-4 text-right border border-slate-300">ยอดรวมตามรายการที่แสดง:</td>
+              <td id="tableTotalLiters" class="py-3 px-4 text-right text-base text-blue-900 font-black border border-slate-300">320 ลิตร</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-slate-400 py-4 no-print">
+      รายงานสรุปยอดการเบิกจ่ายน้ำมัน • ฝูงบิน 202 กองบิน 2 • อัปเดตข้อมูลอัตโนมัติจาก Google Form & Sheets
+    </footer>
+
+  </div>
+
+  <script>
+    // Thai Month Helpers (Auto-formats ANY month & year in Buddhist Era)
+    const THAI_MONTHS = [
+      "", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+      "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+    ];
+    const THAI_MONTHS_SHORT = [
+      "", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+      "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+    ];
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getMonth() + 1}/${now.getFullYear()}`;
+    }
+
+    function parseMonthKey(key) {
+      const [m, y] = String(key).split('/').map(n => parseInt(n, 10));
+      return { month: m || 0, year: y || 0 };
+    }
+
+    function normalizeMonthKey(raw) {
+      const { month, year } = parseMonthKey(raw);
+      return (month > 0 && year > 0) ? `${month}/${year}` : "";
+    }
+
+    function formatMonthThai(key) {
+      if (key === 'all') return 'ทุกเดือน (สะสม)';
+      const { month, year } = parseMonthKey(key);
+      if (!month || !year) return key;
+      const beYear = year > 2400 ? year : year + 543;
+      return `${THAI_MONTHS[month] || month} ${beYear}`;
+    }
+
+    function formatMonthShortThai(key) {
+      const { month, year } = parseMonthKey(key);
+      if (!month || !year) return key;
+      const beYear = year > 2400 ? year : year + 543;
+      return `${THAI_MONTHS_SHORT[month] || month} ${String(beYear).slice(-2)}`;
+    }
+
+    function sortMonthKeys(keys, desc = true) {
+      return [...keys].sort((a, b) => {
+        const pa = parseMonthKey(a);
+        const pb = parseMonthKey(b);
+        const diff = (pa.year * 12 + pa.month) - (pb.year * 12 + pb.month);
+        return desc ? -diff : diff;
+      });
+    }
+
+    function getAllMonthKeys() {
+      const set = new Set();
+      set.add(getCurrentMonthKey());
+      rawData.forEach(item => {
+        const mk = normalizeMonthKey(item.month);
+        if (mk) set.add(mk);
+      });
+      return sortMonthKeys([...set], true);
+    }
+
+    // Raw Dataset from Google Sheets (Fallback / Initial — synced live on load)
+    let rawData = [
+      { id: 1, date: "5/10/2026", month: "10/2026", vehicle: "53260 (D-Max), 55064 (Ranger), 56785 (Follow Me)", fuel: "ดีเซล", detail: "20 ลิตร", mission: "ใช้งานในฝูง", total: 60 },
+      { id: 2, date: "8/10/2026", month: "10/2026", vehicle: "ตัดหญ้า", fuel: "เบนซิน", detail: "30 ลิตร", mission: "ตัดหญ้า", total: 30 },
+      { id: 3, date: "15/10/2026", month: "10/2026", vehicle: "53260 (D-Max), 55064 (Ranger)", fuel: "ดีเซล", detail: "20 ลิตร", mission: "ใช้งานในฝูง", total: 40 },
+      { id: 4, date: "26/10/2026", month: "10/2026", vehicle: "56785 (Follow Me)", fuel: "ดีเซล", detail: "20 ลิตร", mission: "ใช้งานในฝูง", total: 20 },
+      { id: 5, date: "26/10/2026", month: "10/2026", vehicle: "53260 (D-Max), 55064 (Ranger)", fuel: "ดีเซล", detail: "20 ลิตร", mission: "ใช้งานในฝูง", total: 40 },
+      { id: 6, date: "3/11/2026", month: "11/2026", vehicle: "53260 (D-Max), 55064 (Ranger)", fuel: "ดีเซล", detail: "20 ลิตร", mission: "ใช้งานในฝูง", total: 40 },
+      { id: 7, date: "3/11/2026", month: "11/2026", vehicle: "ตัดหญ้า", fuel: "เบนซิน", detail: "30 ลิตร", mission: "ตัดหญ้า", total: 30 },
+      { id: 8, date: "16/11/2026", month: "11/2026", vehicle: "53260 (D-Max), 55064 (Ranger), 56785 (Follow Me)", fuel: "ดีเซล", detail: "20 ลิตร", mission: "ใช้งานในฝูง", total: 60 },
+      { id: 9, date: "30/11/2026", month: "11/2026", vehicle: "56785 (Follow Me)", fuel: "ดีเซล", detail: "20 ลิตร", mission: "ใช้งานในฝูง", total: 20 }
+    ];
+
+    let currentFilteredData = [...rawData];
+
+    // Dynamically rebuild Month Filter dropdown & Quick Month Tabs
+    function rebuildMonthControls(preserveValue) {
+      const monthFilter = document.getElementById('monthFilter');
+      const tabsContainer = document.getElementById('monthTabsContainer');
+      const currentMonthKey = getCurrentMonthKey();
+      const months = getAllMonthKeys();
+      const selected = preserveValue || (monthFilter && monthFilter.value) || currentMonthKey;
+
+      // Rebuild <select id="monthFilter">
+      if (monthFilter) {
+        monthFilter.innerHTML = `<option value="all">ทุกช่วงเดือน (ทั้งหมด)</option>`;
+        months.forEach(mk => {
+          const opt = document.createElement('option');
+          opt.value = mk;
+          opt.textContent = mk === currentMonthKey
+            ? `${formatMonthThai(mk)} (เดือนปัจจุบัน)`
+            : formatMonthThai(mk);
+          monthFilter.appendChild(opt);
+        });
+        monthFilter.value = (selected === 'all' || months.includes(selected)) ? selected : currentMonthKey;
+      }
+
+      // Rebuild quick selector tabs
+      if (tabsContainer) {
+        tabsContainer.innerHTML = '';
+        months.forEach(mk => {
+          const isCurrent = (mk === currentMonthKey);
+          const btn = document.createElement('button');
+          btn.dataset.month = mk;
+          btn.onclick = () => selectMonthTab(mk);
+          btn.innerHTML = isCurrent
+            ? `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ${formatMonthThai(mk)} (เดือนปัจจุบัน)`
+            : formatMonthThai(mk);
+          tabsContainer.appendChild(btn);
+        });
+
+        const btnAll = document.createElement('button');
+        btnAll.dataset.month = 'all';
+        btnAll.onclick = () => selectMonthTab('all');
+        btnAll.textContent = 'ยอดรวมสะสมทั้งหมด';
+        tabsContainer.appendChild(btnAll);
+
+        updateMonthTabButtons(monthFilter ? monthFilter.value : currentMonthKey);
+      }
+    }
+
+    function showToast(message, icon = "💾") {
+      const toast = document.getElementById('exportToast');
+      document.getElementById('toastMsg').textContent = message;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3500);
+    }
+
+    function renderTable(data) {
+      currentFilteredData = data;
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 border border-slate-300">ยังไม่มีรายการเบิกน้ำมันในช่วงเดือนหรือเงื่อนไขที่เลือก</td></tr>`;
+        document.getElementById('tableTotalLiters').textContent = '0 ลิตร';
+        document.getElementById('recordCountBadge').textContent = 'แสดง 0 จาก ' + rawData.length + ' รายการ';
+        return;
+      }
+
+      let totalSum = 0;
+      data.forEach((row, index) => {
+        totalSum += row.total;
+        const tr = document.createElement('tr');
+        tr.className = index % 2 === 0 ? "bg-white hover:bg-blue-50/50 transition" : "bg-slate-50/80 hover:bg-blue-50/50 transition";
+
+        const fuelBadge = row.fuel === "ดีเซล" 
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">ดีเซล</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">เบนซิน</span>`;
+
+        const missionBadge = row.mission.includes("ใช้งานในฝูง")
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">${row.mission}</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">${row.mission}</span>`;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 text-center font-medium text-slate-500 border border-slate-300">${index + 1}</td>
+          <td class="py-2.5 px-4 text-center font-semibold text-slate-700 border border-slate-300">${row.date}</td>
+          <td class="py-2.5 px-4 text-slate-800 font-medium border border-slate-300">${row.vehicle}</td>
+          <td class="py-2.5 px-3 text-center border border-slate-300">${fuelBadge}</td>
+          <td class="py-2.5 px-4 text-slate-600 border border-slate-300">${row.detail}</td>
+          <td class="py-2.5 px-4 border border-slate-300">${missionBadge}</td>
+          <td class="py-2.5 px-4 text-right font-bold text-slate-900 border border-slate-300">${row.total}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('tableTotalLiters').textContent = totalSum.toLocaleString() + ' ลิตร';
+      document.getElementById('recordCountBadge').textContent = `แสดง ${data.length} จาก ${rawData.length} รายการ`;
+    }
+
+    function selectMonthTab(month) {
+      const monthFilter = document.getElementById('monthFilter');
+      if (monthFilter) monthFilter.value = month;
+      updateMonthTabButtons(month);
+      applyFilters();
+    }
+
+    function updateMonthTabButtons(month) {
+      const tabsContainer = document.getElementById('monthTabsContainer');
+      if (!tabsContainer) return;
+
+      tabsContainer.querySelectorAll('button').forEach(btn => {
+        if (btn.dataset.month === month) {
+          btn.className = "month-tab-btn px-4 py-2 rounded-xl text-xs md:text-sm font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow-sm active:scale-95";
+        } else {
+          btn.className = "month-tab-btn px-3.5 py-2 rounded-xl text-xs md:text-sm font-semibold transition flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95";
+        }
+      });
+    }
+
+    function updateKPIs(data) {
+      let totalLiters = 0;
+      let dieselLiters = 0;
+      let gasolineLiters = 0;
+
+      data.forEach(row => {
+        totalLiters += row.total;
+        if (row.fuel === "ดีเซล") {
+          dieselLiters += row.total;
+        } else if (row.fuel === "เบนซิน") {
+          gasolineLiters += row.total;
+        }
+      });
+
+      const dieselPct = totalLiters > 0 ? ((dieselLiters / totalLiters) * 100).toFixed(1) : "0.0";
+      const gasPct = totalLiters > 0 ? ((gasolineLiters / totalLiters) * 100).toFixed(1) : "0.0";
+
+      const month = document.getElementById('monthFilter').value;
+      const currentMonthKey = getCurrentMonthKey();
+      let monthLabel = "ยอดรวมน้ำมันสะสมทั้งหมด";
+      let dieselLabel = "น้ำมันดีเซลสะสม";
+      let gasLabel = "น้ำมันเบนซินสะสม";
+      let countNote = `สะสมทั้งหมด ${data.length} รายการ`;
+      let dieselNote = `ของยอดทั้งหมด`;
+
+      if (month !== 'all') {
+        const thaiMonth = formatMonthThai(month);
+        monthLabel = `ยอดรวมน้ำมัน (${thaiMonth})`;
+        dieselLabel = `น้ำมันดีเซล (${thaiMonth})`;
+        gasLabel = `น้ำมันเบนซิน (${thaiMonth})`;
+        countNote = (month === currentMonthKey)
+          ? `ประจำเดือนปัจจุบัน • ${data.length} รายการ`
+          : `ประจำเดือน ${formatMonthShortThai(month)} • ${data.length} รายการ`;
+        dieselNote = `ของยอดเดือนนี้`;
+      }
+
+      if (document.getElementById('kpiTotalLabel')) document.getElementById('kpiTotalLabel').textContent = monthLabel;
+      if (document.getElementById('kpiDieselLabel')) document.getElementById('kpiDieselLabel').textContent = dieselLabel;
+      if (document.getElementById('kpiGasolineLabel')) document.getElementById('kpiGasolineLabel').textContent = gasLabel;
+      if (document.getElementById('kpiRecordCount')) document.getElementById('kpiRecordCount').textContent = countNote;
+      if (document.getElementById('kpiDieselNote')) document.getElementById('kpiDieselNote').textContent = dieselNote;
+
+      document.getElementById('kpiTotalLiters').textContent = totalLiters.toLocaleString();
+      document.getElementById('kpiDieselLiters').textContent = dieselLiters.toLocaleString();
+      document.getElementById('kpiDieselPercent').textContent = dieselPct + '%';
+      document.getElementById('kpiGasolineLiters').textContent = gasolineLiters.toLocaleString();
+      document.getElementById('kpiGasolinePercent').textContent = gasPct + '%';
+
+      const circumference = 2 * Math.PI * 38;
+      const dieselStroke = totalLiters > 0 ? (Number(dieselPct) / 100) * circumference : 0;
+      const gasStroke = totalLiters > 0 ? (Number(gasPct) / 100) * circumference : 0;
+
+      const donutDiesel = document.getElementById('donutDiesel');
+      const donutGas = document.getElementById('donutGasoline');
+      
+      donutDiesel.setAttribute('stroke-dasharray', `${dieselStroke} ${circumference}`);
+      donutGas.setAttribute('stroke-dasharray', `${gasStroke} ${circumference}`);
+      donutGas.setAttribute('stroke-dashoffset', `-${dieselStroke}`);
+
+      document.getElementById('donutCenterTotal').textContent = totalLiters.toLocaleString();
+      document.getElementById('legendDiesel').textContent = `${dieselLiters.toLocaleString()} ลิตร (${dieselPct}%)`;
+      document.getElementById('legendGasoline').textContent = `${gasolineLiters.toLocaleString()} ลิตร (${gasPct}%)`;
+    }
+
+    // Dynamic Monthly Comparison Cards (all months in sheet + current month)
+    function updateMonthlySummary() {
+      const container = document.getElementById('monthlySummaryContainer');
+      if (!container) return;
+
+      const currentMonthKey = getCurrentMonthKey();
+      const selectedMonth = document.getElementById('monthFilter')?.value || 'all';
+      const months = sortMonthKeys(getAllMonthKeys(), false); // chronological oldest -> newest
+
+      container.innerHTML = '';
+      months.forEach(mk => {
+        const rows = rawData.filter(r => normalizeMonthKey(r.month) === mk);
+        let diesel = 0, gas = 0;
+        rows.forEach(r => {
+          if (r.fuel === 'ดีเซล') diesel += r.total;
+          else if (r.fuel === 'เบนซิน') gas += r.total;
+        });
+        const total = diesel + gas;
+        const dieselPct = total > 0 ? ((diesel / total) * 100).toFixed(1) : 0;
+        const gasPct = total > 0 ? ((gas / total) * 100).toFixed(1) : 0;
+        const isCurrent = (mk === currentMonthKey);
+        const isSelected = (mk === selectedMonth);
+
+        const card = document.createElement('div');
+        card.onclick = () => selectMonthTab(mk);
+        card.className = `p-4 rounded-xl cursor-pointer transition border ${
+          isSelected
+            ? 'bg-blue-50/70 border-blue-300 ring-1 ring-blue-200'
+            : 'bg-slate-50 border-slate-200/60 hover:bg-slate-100/70'
+        }`;
+        card.innerHTML = `
+          <div class="flex justify-between items-center mb-2">
+            <span class="font-bold text-slate-800 flex items-center gap-2">
+              ${formatMonthThai(mk)}
+              ${isCurrent ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">เดือนปัจจุบัน</span>' : ''}
+            </span>
+            <span class="font-extrabold text-blue-900 text-lg">${total.toLocaleString()} ลิตร</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-600 mb-2">
+            <span class="flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ดีเซล: ${diesel.toLocaleString()} ลิตร
+            </span>
+            <span class="flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> เบนซิน: ${gas.toLocaleString()} ลิตร
+            </span>
+            <span class="ml-auto text-slate-400">${rows.length} รายการ</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full flex overflow-hidden">
+            <div class="bg-emerald-500 h-full transition-all duration-500" style="width: ${dieselPct}%"></div>
+            <div class="bg-amber-500 h-full transition-all duration-500" style="width: ${gasPct}%"></div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Dynamic Mission Summary Cards (follows active filter/month)
+    function updateMissionSummary(data) {
+      const container = document.getElementById('missionSummaryContainer');
+      const badge = document.getElementById('missionPeriodBadge');
+      if (!container) return;
+
+      const month = document.getElementById('monthFilter')?.value || 'all';
+      if (badge) {
+        badge.textContent = month === 'all' ? 'สะสมทั้งหมด' : formatMonthThai(month);
+      }
+
+      let sqdnLiters = 0, sqdnCount = 0;
+      let grassLiters = 0, grassCount = 0;
+      let otherLiters = 0, otherCount = 0;
+
+      data.forEach(r => {
+        if (r.mission.includes('ใช้งานในฝูง')) {
+          sqdnLiters += r.total; sqdnCount += 1;
+        } else if (r.mission.includes('ตัดหญ้า')) {
+          grassLiters += r.total; grassCount += 1;
+        } else {
+          otherLiters += r.total; otherCount += 1;
+        }
+      });
+
+      const total = sqdnLiters + grassLiters + otherLiters;
+      const sqdnPct = total > 0 ? ((sqdnLiters / total) * 100).toFixed(1) : '0.0';
+      const grassPct = total > 0 ? ((grassLiters / total) * 100).toFixed(1) : '0.0';
+      const otherPct = total > 0 ? ((otherLiters / total) * 100).toFixed(1) : '0.0';
+
+      let html = `
+        <div class="p-4 rounded-xl bg-blue-50/50 border border-blue-100 flex items-center justify-between">
+          <div class="space-y-1">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">ภารกิจหลัก</span>
+            <h3 class="font-bold text-slate-800 text-base">ใช้งานในฝูงบิน 202</h3>
+            <p class="text-xs text-slate-500">การปฏิบัติงานสนับสนุนการบิน, Follow Me, ธุรการฝูง</p>
+          </div>
+          <div class="text-right shrink-0 ml-3">
+            <span class="text-2xl font-black text-blue-900 block">${sqdnLiters.toLocaleString()} ลิตร</span>
+            <span class="text-xs text-blue-600 font-semibold">${sqdnCount} รายการ (${sqdnPct}%)</span>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-100 flex items-center justify-between">
+          <div class="space-y-1">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">การพัฒนาพื้นที่</span>
+            <h3 class="font-bold text-slate-800 text-base">ตัดหญ้าและพัฒนาฝูง</h3>
+            <p class="text-xs text-slate-500">เครื่องตัดหญ้าสำหรับปรับภูมิทัศน์และรักษาความปลอดภัยเขตการบิน</p>
+          </div>
+          <div class="text-right shrink-0 ml-3">
+            <span class="text-2xl font-black text-amber-900 block">${grassLiters.toLocaleString()} ลิตร</span>
+            <span class="text-xs text-amber-600 font-semibold">${grassCount} รายการ (${grassPct}%)</span>
+          </div>
+        </div>
+      `;
+
+      if (otherCount > 0) {
+        html += `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">ภารกิจอื่นๆ</span>
+              <h3 class="font-bold text-slate-800 text-base">งานสนับสนุนอื่น ๆ</h3>
+              <p class="text-xs text-slate-500">รายการนอกเหนือจากภารกิจหลักและงานตัดหญ้า</p>
+            </div>
+            <div class="text-right shrink-0 ml-3">
+              <span class="text-2xl font-black text-slate-800 block">${otherLiters.toLocaleString()} ลิตร</span>
+              <span class="text-xs text-slate-600 font-semibold">${otherCount} รายการ (${otherPct}%)</span>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function applyFilters() {
+      const month = document.getElementById('monthFilter').value;
+      updateMonthTabButtons(month);
+      const fuel = document.getElementById('fuelFilter').value;
+      const vehicle = document.getElementById('vehicleFilter').value;
+      const search = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      const filtered = rawData.filter(item => {
+        const itemMonth = normalizeMonthKey(item.month);
+        const matchMonth = (month === 'all' || itemMonth === month);
+        const matchFuel = (fuel === 'all' || item.fuel === fuel);
+        const matchVehicle = (vehicle === 'all' || item.vehicle.includes(vehicle));
+        const matchSearch = (search === '' || 
+          item.vehicle.toLowerCase().includes(search) || 
+          item.mission.toLowerCase().includes(search) || 
+          item.date.includes(search) ||
+          item.detail.toLowerCase().includes(search)
+        );
+
+        return matchMonth && matchFuel && matchVehicle && matchSearch;
+      });
+
+      renderTable(filtered);
+      updateKPIs(filtered);
+      updateVehicleBars(filtered);
+      updateMonthlySummary();
+      updateMissionSummary(filtered);
+    }
+
+    // Update Vehicle Bar Chart dynamically based on filtered data
+    function updateVehicleBars(data) {
+      const vehicles = [
+        { key: '53260',   label: '53260 (D-Max)',      color: 'from-blue-600 to-indigo-600',   dot: 'bg-blue-600' },
+        { key: '55064',   label: '55064 (Ranger)',      color: 'from-indigo-500 to-purple-500', dot: 'bg-indigo-500' },
+        { key: '56785',   label: '56785 (Follow Me)',   color: 'from-teal-500 to-emerald-500',  dot: 'bg-teal-500' },
+        { key: 'ตัดหญ้า', label: 'เครื่องตัดหญ้า',    color: 'from-amber-500 to-orange-500',  dot: 'bg-amber-500' }
+      ];
+
+      // Count liters and trips per vehicle from filtered data
+      const stats = {};
+      vehicles.forEach(v => { stats[v.key] = { liters: 0, trips: 0 }; });
+
+      data.forEach(row => {
+        const isGrassRow = row.vehicle.includes('ตัดหญ้า');
+        if (isGrassRow) {
+          stats['ตัดหญ้า'].liters += row.total;
+          stats['ตัดหญ้า'].trips += 1;
+        } else {
+          // Count how many non-grass vehicles share this row
+          const matched = vehicles.filter(v => v.key !== 'ตัดหญ้า' && row.vehicle.includes(v.key));
+          matched.forEach(v => {
+            stats[v.key].liters += matched.length > 0 ? row.total / matched.length : 0;
+            stats[v.key].trips += 1;
+          });
+        }
+      });
+
+      const maxLiters = Math.max(...vehicles.map(v => stats[v.key].liters), 1);
+
+      const container = document.getElementById('vehicleBarsContainer');
+      container.innerHTML = '';
+
+      // Update subtitle based on selected month (works for ANY month automatically)
+      const month = document.getElementById('monthFilter').value;
+      const subtitle = document.getElementById('vehicleChartSubtitle');
+      if (subtitle) subtitle.textContent = `ยอดเบิกรายคัน • ${formatMonthThai(month)}`;
+
+      let hasData = false;
+      vehicles.forEach(v => {
+        const liters = Math.round(stats[v.key].liters);
+        const trips = stats[v.key].trips;
+        if (liters === 0 && trips === 0) return;
+        hasData = true;
+
+        const widthPct = maxLiters > 0 ? Math.round((liters / maxLiters) * 100) : 0;
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <div class="flex justify-between text-xs md:text-sm font-medium mb-1">
+            <span class="text-slate-700 font-semibold flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full ${v.dot}"></span>
+              ${v.label}
+            </span>
+            <span class="text-slate-900 font-bold">${liters} ลิตร (${trips} ครั้ง)</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-4 overflow-hidden">
+            <div class="bg-gradient-to-r ${v.color} h-4 rounded-full transition-all duration-500" style="width: ${widthPct}%"></div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+
+      if (!hasData) {
+        container.innerHTML = '<p class="text-center text-slate-400 text-sm py-6">ยังไม่มีข้อมูลการเบิกน้ำมันในช่วงเดือนที่เลือก</p>';
+      }
+
+      // Update footer note
+      const note = document.getElementById('vehicleChartNote');
+      if (note) {
+        const total = vehicles.reduce((s, v) => s + Math.round(stats[v.key].liters), 0);
+        note.textContent = `รวมทั้งสิ้น ${total.toLocaleString()} ลิตร`;
+      }
+    }
+
+    function resetFilters() {
+      document.getElementById('monthFilter').value = 'all';
+      document.getElementById('fuelFilter').value = 'all';
+      document.getElementById('vehicleFilter').value = 'all';
+      document.getElementById('searchInput').value = '';
+      applyFilters();
+    }
+
+    // Export HTML Table directly to Excel with full borders
+    function exportToExcel() {
+      showToast("กำลังดาวน์โหลดตารางสำหรับ Excel...", "📗");
+      const table = document.getElementById("mainRecordsTable");
+      const html = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8">
+          <style>
+            table { border-collapse: collapse; width: 100%; font-family: Tahoma, 'Sarabun', sans-serif; font-size: 11pt; }
+            th { background-color: #1E3A8A; color: #FFFFFF; font-weight: bold; border: 1px solid #000000; text-align: center; padding: 8px; }
+            td { border: 1px solid #666666; padding: 6px; }
+            .total-row { background-color: #E2E8F0; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <h2>รายงานประวัติการเบิกจ่ายน้ำมัน - ฝูงบิน 202 กองบิน 2</h2>
+          <p>ข้อมูล ณ วันที่: ${new Date().toLocaleDateString('th-TH')}</p>
+          ${table.outerHTML}
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "รายงานยอดเบิกน้ำมัน_ฝูง202_บน2.xls";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("ดาวน์โหลดไฟล์ตาราง Excel เรียบร้อยแล้ว!", "✅");
+    }
+
+    function exportToPDF() {
+      showToast("เปิดหน้าต่างพิมพ์ / บันทึกเป็น PDF แบบตารางสมบูรณ์...", "📕");
+      window.print();
+    }
+
+    // Google Sheets Live Sync (Real-time Auto Refresh + Auto Month Detection)
+    const SHEET_ID = "1uSWLr4r-hYqqdJqqXAqis8rjsL_TqAHmDr7i1hcjDKI";
+    const SHEET_GID = "1889651296"; // Sheet: การตอบแบบฟอร์ม 1
+
+    function fetchLiveGoogleSheetData(manual = false) {
+      const spinner = document.getElementById('refreshSpinner');
+      const badge = document.getElementById('syncStatusBadge');
+      if (spinner) spinner.classList.add('animate-spin');
+      if (badge && manual) {
+        badge.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-ping mr-1.5"></span>กำลังดึงข้อมูลสด...`;
+      }
+
+      // JSONP to bypass all CORS barriers completely
+      const scriptId = 'google-sheets-jsonp';
+      const oldScript = document.getElementById(scriptId);
+      if (oldScript) oldScript.remove();
+
+      window.onGoogleSheetDataLoaded = function(json) {
+        if (spinner) spinner.classList.remove('animate-spin');
+        try {
+          if (!json || !json.table || !json.table.rows) return;
+          const rows = json.table.rows;
+          const liveRows = [];
+          let currentId = 1;
+
+          rows.forEach((r) => {
+            if (!r || !r.c) return;
+            const rawDateVal = r.c[1]?.v;
+            const dateStr = String(r.c[1]?.f ?? rawDateVal ?? "").trim();
+            // Always convert to String so numeric license plates like 56785 never throw TypeError
+            const vehicleRaw = String(r.c[2]?.f ?? r.c[2]?.v ?? "").trim();
+            const fuelVal = String(r.c[3]?.v ?? "").trim();
+            const detailVal = String(r.c[4]?.v ?? "").trim();
+            const missionVal = String(r.c[5]?.v ?? "").trim();
+            const totalVal = Number(r.c[6]?.v) || 0;
+
+            if (!dateStr || vehicleRaw === "รวม" || totalVal <= 0) return;
+
+            // Parse Month reliably from Google GViz Date(Y,M,D) or d/m/yyyy string
+            let monthVal = "";
+            const gvizDateMatch = typeof rawDateVal === "string" && rawDateVal.match(/^Date\((\d+),(\d+),(\d+)/);
+            if (gvizDateMatch) {
+              const y = parseInt(gvizDateMatch[1], 10);
+              const m = parseInt(gvizDateMatch[2], 10) + 1;
+              monthVal = `${m}/${y}`;
+            } else {
+              const parts = dateStr.split('/');
+              if (parts.length >= 3) {
+                monthVal = normalizeMonthKey(`${parts[1]}/${parts[2].trim()}`);
+              }
+            }
+
+            // Standardize vehicle names
+            let formattedVehicle = vehicleRaw;
+            if (formattedVehicle.includes("ตัดหญ้า")) {
+              formattedVehicle = "ตัดหญ้า";
+            } else {
+              const matches = [];
+              if (formattedVehicle.includes("53260")) matches.push("53260 (D-Max)");
+              if (formattedVehicle.includes("55064")) matches.push("55064 (Ranger)");
+              if (formattedVehicle.includes("56785")) matches.push("56785 (Follow Me)");
+              if (matches.length > 0) {
+                formattedVehicle = matches.join(", ");
+              }
+            }
+
+            liveRows.push({
+              id: currentId++,
+              date: dateStr,
+              month: monthVal,
+              vehicle: formattedVehicle,
+              fuel: fuelVal,
+              detail: detailVal,
+              mission: missionVal,
+              total: totalVal
+            });
+          });
+
+          if (liveRows.length > 0) {
+            const currentSelection = document.getElementById('monthFilter')?.value || getCurrentMonthKey();
+            rawData = liveRows;
+            rebuildMonthControls(currentSelection);
+            applyFilters();
+            if (badge) {
+              const now = new Date();
+              const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+              badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>อัปเดตสดจากชีต (${timeStr}) • ${liveRows.length} รายการ`;
+            }
+            if (manual) showToast(`อัปเดตข้อมูลสดแล้ว (${liveRows.length} รายการ)`, "🔄");
+          }
+        } catch (e) {
+          console.warn("Could not process live sheet data:", e);
+        }
+      };
+
+      const script = document.createElement('script');
+      script.id = scriptId;
+      script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:onGoogleSheetDataLoaded&gid=${SHEET_GID}&_=${Date.now()}`;
+      script.onerror = function() {
+        if (spinner) spinner.classList.remove('animate-spin');
+        console.warn("Live Google Sheets sync failed, keeping fallback data.");
+        if (manual) showToast("ไม่สามารถเชื่อมต่อชีตสดได้ ใช้ข้อมูลสำรอง", "⚠️");
+      };
+      document.body.appendChild(script);
+    }
+
+    // Initialize — automatically detects current calendar month!
+    window.addEventListener('DOMContentLoaded', () => {
+      const currentMonthKey = getCurrentMonthKey();
+      rebuildMonthControls(currentMonthKey);
+      selectMonthTab(currentMonthKey);
+      // Fetch live real-time data from Google Sheets immediately
+      fetchLiveGoogleSheetData();
+      // Auto-poll in background every 60 seconds
+      setInterval(() => fetchLiveGoogleSheetData(false), 60000);
+    });
+  </script>
+</body>
+</html>
